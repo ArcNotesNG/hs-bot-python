@@ -1,0 +1,265 @@
+# H&S BOT - FINAL - Python - Render - Continuous + Repeat + One-Time Code
+import os, json, random, requests, threading, time
+from flask import Flask, request
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
+from dotenv import load_dotenv
+
+load_dotenv()
+BOT_TOKEN = os.getenv("BOT_TOKEN")
+ADMIN_ID = str(os.getenv("ADMIN_TELEGRAM_ID", ""))
+PAYSTACK_SECRET = os.getenv("PAYSTACK_SECRET_KEY")
+
+app = Flask(__name__)
+
+DB_FILE = "db.json"
+DB = {"users": {}, "codes": {}, "payments": []}
+if os.path.exists(DB_FILE):
+    try:
+        with open(DB_FILE) as f: DB = json.load(f)
+    except: pass
+
+def save_db():
+    with open(DB_FILE, "w") as f: json.dump(DB, f, indent=2)
+
+def make_code(prefix):
+    chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+    return prefix + "-" + "".join(random.choice(chars) for _ in range(4))
+
+# --- LESSONS: Step by step, Beginning to End ---
+LESSONS = {
+ 1: "STEP 1: What is a Bot?\n\nA bot is a robot inside Telegram that replies automatically.\n\nExample: You send /start, bot replies Welcome.\n\nYour Task: Think of ONE problem your bot will solve. Example: Church, Shop, School.\n\nWrite it down in your notebook.",
+ 2: "STEP 2: Create Your Bot with BotFather\n\n1. Open Telegram, search @BotFather\n2. Send /newbot\n3. Give Name: Example H&S Shop Bot\n4. Give Username: Example hs_shop_bot (must end with _bot)\n5. BotFather will give you BOT_TOKEN. Copy it and keep it secret!\n\nDo this NOW before you go to next step.",
+ 3: "STEP 3: Create GitHub Account\n\n1. Go to github.com\n2. Create free account\n3. Tap New Repository\n4. Name: my-first-bot\n5. Tap Create\n\nThis is where your code will live.",
+ 4: "STEP 4: Your First Python Code\n\nWe will give you a simple code. You don't need to know everything.\n\nYou will upload 2 files to GitHub:\n1. app.py - The bot code\n2. requirements.txt - The tools the bot needs\n\nIn the next lesson, I will give you the code to copy.",
+ 5: "STEP 5: Copy This Code to GitHub\n\nCopy this app.py code and paste in GitHub:\n\n--- START CODE ---\nfrom telegram.ext import Application, CommandHandler\nasync def start(update, context):\n    await update.message.reply_text('Welcome to my bot!')\napp = Application.builder().token('YOUR_TOKEN').build()\napp.add_handler(CommandHandler('start', start))\napp.run_polling()\n--- END CODE ---\n\nReplace YOUR_TOKEN with your BotFather token.\n\nCreate requirements.txt and write:\npython-telegram-bot==20.7",
+ 6: "STEP 6: Connect GitHub to Render\n\n1. Go to render.com\n2. Tap New -> Web Service\n3. Connect GitHub -> Choose my-first-bot\n4. Start Command: python app.py\n5. Add Environment: BOT_TOKEN = your token from BotFather\n6. Tap Deploy\n\nWait 2-3 minutes for Render to finish.",
+ 7: "STEP 7: Test Your Bot\n\n1. Open Telegram\n2. Search your bot username\n3. Send /start\n4. If it replies 'Welcome to my bot!' - CONGRATULATIONS! You built your first bot 🎉\n\nIf it does NOT reply, check:\n- Did you put correct BOT_TOKEN in Render?\n- Did Render say 'Live'?\n\nSend screenshot to Admin if it fails.",
+ 8: "STEP 8: Add More Commands\n\nNow add /help and /price to your bot.\n\nExample:\n- /help = How to use bot\n- /price = Your price list\n\nGo back to GitHub, edit app.py, add new command, Render will auto-redeploy by itself.",
+ 9: "STEP 9: How to Sell Your Bot - ₦100,000 Market Price\n\nYou can sell to:\n1. Churches - Daily verse bot\n2. Shops - Order bot\n3. Schools - Result / Announcement bot\n4. Restaurants - Menu + Order bot\n\nTell them: 'I can build a bot that replies to your customers 24/7, even when you are sleeping.'",
+ 10: "STEP 10: FINAL PROJECT - Build ONE Bot For A Real Customer\n\nYour Final Task:\n1. Find ONE real shop / church / school\n2. Build ONE bot for them\n3. Send screenshot of your bot working to Admin\n4. Admin will check and give you Certificate\n\nYou have finished! 🎉\n\nIf you want to build ANOTHER bot for another customer, pay ₦25,000 again for a new code. One code = One build.",
+}
+
+# --- SIMPLE VERSION - For students who don't understand ---
+SIMPLE_LESSONS = {
+ 1: "SIMPLE VERSION - Step 1:\n\nA bot = A small robot in Telegram.\n\nYou talk to it, it talks back.\n\nLike: You say 'Hi', bot says 'Hi, welcome!'.\n\nThat's all. Nothing hard.",
+ 2: "SIMPLE VERSION - Step 2:\n\nBotFather = The father of all bots.\n\nGo to Telegram, type @BotFather.\n\nTell him /newbot.\n\nHe will ask name, you give name.\n\nHe will give you a secret key. That key is your BOT_TOKEN.\n\nKeep it like your password.",
+ 3: "SIMPLE VERSION - Step 3:\n\nGitHub = A place to keep your code safe, like a locker.\n\nGo to github.com, create account.\n\nTap New, give name my-first-bot.\n\nThat's all. Your locker is ready.",
+ 4: "SIMPLE VERSION - Step 4:\n\nPython code = Instructions you give to the bot.\n\nYou don't need to be a genius. You just copy our code and paste it.\n\nLike copying a note from board.",
+ 5: "SIMPLE VERSION - Step 5:\n\nCopy = Press and hold the code, tap Copy.\n\nPaste = Go to GitHub, tap Paste.\n\nChange YOUR_TOKEN to your real token from BotFather.\n\nSave. Done.",
+ 6: "SIMPLE VERSION - Step 6:\n\nRender = A house for your bot.\n\nBot needs a house to live 24 hours.\n\nGo to render.com, connect your GitHub locker, tap Deploy.\n\nRender will carry your code and put it in the house.",
+ 7: "SIMPLE VERSION - Step 7:\n\nTest = Check if it works.\n\nOpen Telegram, find your bot, send /start.\n\nIf bot replies 'Welcome', you passed!\n\nIf no reply, don't worry. Send screenshot to Admin, we will help you.",
+ 8: "SIMPLE VERSION - Step 8:\n\nMore commands = More things bot can do.\n\n/start = Welcome\n/help = Help\n/price = Show price\n\nYou just add one more line in code for each new command.",
+ 9: "SIMPLE VERSION - Step 9:\n\nSelling = Find someone who needs a bot.\n\nChurch needs daily verse.\nShop needs order bot.\n\nTell them: 'Your bot will work even when you are sleeping.'\n\nThey will pay you ₦100,000.",
+ 10: "SIMPLE VERSION - Step 10:\n\nFinal Project = Build ONE real bot.\n\nFind ONE shop, build bot for them.\n\nSend screenshot to Admin.\n\nYou are now a Bot Builder!",
+}
+
+def get_keyboard(lesson_num):
+    buttons = []
+    if lesson_num > 1:
+        buttons.append(InlineKeyboardButton("⬅️ Back", callback_data=f"lesson_{lesson_num-1}"))
+    if lesson_num < 10:
+        buttons.append(InlineKeyboardButton(f"Next ➡️ Lesson {lesson_num+1}", callback_data=f"lesson_{lesson_num+1}"))
+    else:
+        buttons.append(InlineKeyboardButton("✅ I Finished", callback_data="finished"))
+    second_row = [
+        InlineKeyboardButton("🔁 I Don't Understand - Repeat", callback_data=f"repeat_{lesson_num}"),
+        InlineKeyboardButton("📋 Menu", callback_data="menu")
+    ]
+    return InlineKeyboardMarkup([buttons, second_row])
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = update.effective_user
+    uid = str(user.id)
+    username = user.username or user.first_name or "user"
+    if uid not in DB["users"]:
+        DB["users"][uid] = {"id": uid, "username": username, "ebook": "FREE", "practical": "FREE", "usedCodes": [], "lesson": 0, "repeat_count": 0}
+        save_db()
+    u = DB["users"][uid]
+    if u.get("practical") == "UNLOCKED" and u.get("lesson", 0) > 0:
+        await update.message.reply_text(f"Welcome back @{username} ❤️\n\nYou stopped at Lesson {u['lesson']}. Let's continue!\n\nSend /next to continue, or /lesson {u['lesson']} to repeat it.")
+        return
+    await update.message.reply_text(
+        f"Welcome to H&S AI HUB ❤️🤖\n\nHi @{username}\n\nEbook: {u['ebook']}\nPractical: {u['practical']}\n\nCommands:\n/code YOUR-CODE - Unlock Practical\n/lesson 1 - Start Step 1\n/next - Continue to next step\n/repeat - Repeat lesson in simple English\n/status - Check status")
+
+async def status_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    uid = str(update.effective_user.id)
+    u = DB["users"].get(uid, {"ebook": "FREE", "practical": "FREE", "lesson": 0})
+    await update.message.reply_text(f"Your Status:\nEbook: {u['ebook']}\nPractical: {u['practical']}\nCurrent Lesson: {u.get('lesson',0)} / 10\n\nIf UNLOCKED, type /next to continue.")
+
+async def send_lesson(query_or_update, lesson_num, is_query=False):
+    text = LESSONS[lesson_num]
+    keyboard = get_keyboard(lesson_num)
+    full_text = f"{text}\n\n---\nStep {lesson_num} of 10"
+    if is_query:
+        await query_or_update.edit_message_text(full_text, reply_markup=keyboard)
+    else:
+        await query_or_update.message.reply_text(full_text, reply_markup=keyboard)
+
+async def lesson_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    uid = str(update.effective_user.id)
+    u = DB["users"].get(uid)
+    if not u or u.get("practical") != "UNLOCKED":
+        await update.message.reply_text("❌ You need Practical first.\n\nPay ₦25,000, Admin sends you code, then send /code YOUR-CODE")
+        return
+    num = 1
+    if context.args:
+        try: num = int(context.args[0])
+        except: num = 1
+    if num < 1 or num > 10:
+        await update.message.reply_text("Lessons are 1 to 10 only. Send /lesson 1")
+        return
+    u["lesson"] = num
+    save_db()
+    await send_lesson(update, num, is_query=False)
+
+async def next_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    uid = str(update.effective_user.id)
+    u = DB["users"].get(uid)
+    if not u or u.get("practical") != "UNLOCKED":
+        await update.message.reply_text("❌ Unlock Practical first with /code YOUR-CODE")
+        return
+    current = u.get("lesson", 0)
+    nxt = 1 if current == 0 else min(current + 1, 10)
+    u["lesson"] = nxt
+    save_db()
+    await send_lesson(update, nxt, is_query=False)
+
+async def repeat_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    uid = str(update.effective_user.id)
+    u = DB["users"].get(uid)
+    if not u or u.get("practical") != "UNLOCKED":
+        await update.message.reply_text("❌ Unlock Practical first.")
+        return
+    num = u.get("lesson", 1)
+    simple = SIMPLE_LESSONS.get(num, "Let me explain again.")
+    await update.message.reply_text(f"{simple}\n\nType /next when you understand, or /repeat again if you still don't understand.")
+
+async def code_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not context.args:
+        await update.message.reply_text("Send like this:\n/code HS-25K-A7B9")
+        return
+    code = context.args[0].strip().upper()
+    uid = str(update.effective_user.id)
+    username = update.effective_user.username or "user"
+    c = DB["codes"].get(code)
+    if not c:
+        await update.message.reply_text("❌ Wrong code."); return
+    if c.get("used"):
+        await update.message.reply_text("❌ Already used. One code = One build. Pay again for new code."); return
+    if c.get("telegramId") and c.get("telegramId") != uid:
+        await update.message.reply_text("❌ This code belongs to another person."); return
+    if c.get("status") != "APPROVED":
+        await update.message.reply_text("⏳ Waiting for Admin approval."); return
+    c["used"] = True
+    c["usedBy"] = uid
+    DB["users"][uid]["practical"] = "UNLOCKED"
+    DB["users"][uid]["usedCodes"].append(code)
+    DB["users"][uid]["lesson"] = 1
+    save_db()
+    await update.message.reply_text("✅ Code accepted! Practical UNLOCKED.\n\nWe start from STEP 1 and go to STEP 10 continuously.\n\nTap below to start.", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("Start Step 1 ➡️", callback_data="lesson_1")]]))
+    try: await context.bot.send_message(ADMIN_ID, f"🔔 Code USED: {code} by @{username} ({uid})")
+    except: pass
+
+async def approve_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if str(update.effective_user.id) != ADMIN_ID:
+        await update.message.reply_text("❌ Only Admin."); return
+    if not context.args:
+        await update.message.reply_text("Use: /approve PAY_ID"); return
+    pay_id = context.args[0]
+    p = next((x for x in DB["payments"] if x["id"] == pay_id), None)
+    if not p:
+        await update.message.reply_text("Payment not found."); return
+    if p["status"] == "APPROVED":
+        await update.message.reply_text("Already approved."); return
+    p["status"] = "APPROVED"
+    prefix = "HS-25K" if p["type"] == "PRACTICAL" else "HS-10K"
+    code = make_code(prefix)
+    DB["codes"][code] = {"code": code, "type": p["type"], "telegramId": p["telegramId"], "username": p["username"], "status": "APPROVED", "used": False, "paymentId": pay_id}
+    if p["type"] == "EBOOK": DB["users"][p["telegramId"]]["ebook"] = "APPROVED"
+    if p["type"] == "PRACTICAL": DB["users"][p["telegramId"]]["practical"] = "APPROVED_WAITING_CODE"
+    save_db()
+    try: await context.bot.send_message(p["telegramId"], f"🎉 Your {p['type']} payment APPROVED!\n\nYour ONE-TIME CODE:\n{code}\n\nSend:\n/code {code}")
+    except: pass
+    await update.message.reply_text(f"✅ Approved {pay_id}\nCode {code} sent.")
+
+async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    uid = str(query.from_user.id)
+    u = DB["users"].get(uid)
+    if not u or u.get("practical") != "UNLOCKED":
+        await query.edit_message_text("❌ You need Practical first. Send /code YOUR-CODE")
+        return
+    data = query.data
+    if data == "menu":
+        await query.edit_message_text(f"📋 Menu:\n/lesson 1 - Start\n/next - Continue\n/repeat - Repeat in simple English\n/status - Status\n\nYou are on Lesson {u.get('lesson',0)} of 10")
+        return
+    if data == "finished":
+        u["lesson"] = 10
+        save_db()
+        await query.edit_message_text("🎉 Congratulations! You finished all 10 steps!\n\nSend screenshot of your bot to Admin for Certificate.\n\nWant to build another bot? Pay ₦25,000 again for new code.")
+        return
+    if data == "ask_admin":
+        await query.edit_message_text("No problem! Admin will help you.\n\nSend your question to Admin and Admin will explain you one-by-one.", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("⬅️ Back to Lesson", callback_data=f"lesson_{u.get('lesson',1)}")]]))
+        try: await context.bot.send_message(ADMIN_ID, f"🙋 Student @{query.from_user.username} needs help in Lesson {u.get('lesson')} - They don't understand. Please help them.")
+        except: pass
+        return
+    if data.startswith("repeat_"):
+        num = int(data.split("_")[1])
+        u["repeat_count"] = u.get("repeat_count", 0) + 1
+        save_db()
+        simple_text = SIMPLE_LESSONS.get(num, "Let me explain again in simple words.")
+        keyboard = InlineKeyboardMarkup([
+            [InlineKeyboardButton("✅ Yes, I Understand Now - Next ➡️", callback_data=f"lesson_{min(num+1,10)}")],
+            [InlineKeyboardButton("🔁 Still Don't Understand - Explain Again", callback_data=f"repeat_{num}")],
+            [InlineKeyboardButton("🙋 Ask Admin for Help", callback_data="ask_admin")]
+        ])
+        await query.edit_message_text(f"{simple_text}\n\n---\nYou asked for repeat {u['repeat_count']} time(s). No problem, we will repeat until you understand. ❤️", reply_markup=keyboard)
+        return
+    if data.startswith("lesson_"):
+        num = int(data.split("_")[1])
+        u["lesson"] = num
+        save_db()
+        await send_lesson(query, num, is_query=True)
+
+@app.route("/")
+def home(): return "H&S Bot is running - Continuous Lessons"
+@app.route("/health")
+def health(): return "OK"
+@app.route("/verify")
+def verify():
+    ref = request.args.get("reference")
+    headers = {"Authorization": f"Bearer {PAYSTACK_SECRET}"}
+    r = requests.get(f"https://api.paystack.co/transaction/verify/{ref}", headers=headers)
+    data = r.json().get("data", {})
+    if data.get("status") != "success": return "Payment failed."
+    meta = data.get("metadata", {})
+    pay_id = f"PAY_{int(time.time())}"
+    DB["payments"].append({"id": pay_id, "ref": ref, "type": meta.get("type", "EBOOK"), "telegramId": str(meta.get("telegramId", "")), "username": meta.get("username", "user"), "amount": data.get("amount", 0)/100, "status": "PENDING_APPROVAL"})
+    tid = str(meta.get("telegramId", ""))
+    if tid and tid not in DB["users"]:
+        DB["users"][tid] = {"id": tid, "username": meta.get("username"), "ebook": "FREE", "practical": "FREE", "usedCodes": [], "lesson": 0, "repeat_count": 0}
+    save_db()
+    msg = f"💰 NEW PAYMENT\nType: {meta.get('type')}\nAmount: ₦{data.get('amount',0)/100}\nUser: @{meta.get('username')}\nPayment ID: {pay_id}\n\n/approve {pay_id}"
+    requests.post(f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage", json={"chat_id": ADMIN_ID, "text": msg})
+    return "<h2>Payment Received ✅</h2><p>Waiting for Admin Approval.</p>"
+
+def create_bot():
+    application = Application.builder().token(BOT_TOKEN).build()
+    application.add_handler(CommandHandler("start", start))
+    application.add_handler(CommandHandler("status", status_cmd))
+    application.add_handler(CommandHandler("code", code_cmd))
+    application.add_handler(CommandHandler("lesson", lesson_cmd))
+    application.add_handler(CommandHandler("next", next_cmd))
+    application.add_handler(CommandHandler("repeat", repeat_cmd))
+    application.add_handler(CommandHandler("again", repeat_cmd))
+    application.add_handler(CommandHandler("approve", approve_cmd))
+    application.add_handler(CallbackQueryHandler(button_handler))
+    return application
+
+if __name__ == "__main__":
+    bot_app = create_bot()
+    threading.Thread(target=lambda: bot_app.run_polling(), daemon=True).start()
+    port = int(os.getenv("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
