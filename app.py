@@ -1,4 +1,4 @@
-# H&S BOT - FINAL - Python - Render - Continuous + Repeat + One-Time Code
+# H&S BOT - FINAL FIXED - Python - Render - Continuous + Repeat + One-Time Code
 import os, json, random, requests, threading, time
 from flask import Flask, request
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
@@ -26,13 +26,12 @@ def make_code(prefix):
     chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
     return prefix + "-" + "".join(random.choice(chars) for _ in range(4))
 
-# --- LESSONS: Step by step, Beginning to End ---
 LESSONS = {
  1: "STEP 1: What is a Bot?\n\nA bot is a robot inside Telegram that replies automatically.\n\nExample: You send /start, bot replies Welcome.\n\nYour Task: Think of ONE problem your bot will solve. Example: Church, Shop, School.\n\nWrite it down in your notebook.",
  2: "STEP 2: Create Your Bot with BotFather\n\n1. Open Telegram, search @BotFather\n2. Send /newbot\n3. Give Name: Example H&S Shop Bot\n4. Give Username: Example hs_shop_bot (must end with _bot)\n5. BotFather will give you BOT_TOKEN. Copy it and keep it secret!\n\nDo this NOW before you go to next step.",
  3: "STEP 3: Create GitHub Account\n\n1. Go to github.com\n2. Create free account\n3. Tap New Repository\n4. Name: my-first-bot\n5. Tap Create\n\nThis is where your code will live.",
  4: "STEP 4: Your First Python Code\n\nWe will give you a simple code. You don't need to know everything.\n\nYou will upload 2 files to GitHub:\n1. app.py - The bot code\n2. requirements.txt - The tools the bot needs\n\nIn the next lesson, I will give you the code to copy.",
- 5: "STEP 5: Copy This Code to GitHub\n\nCopy this app.py code and paste in GitHub:\n\n--- START CODE ---\nfrom telegram.ext import Application, CommandHandler\nasync def start(update, context):\n    await update.message.reply_text('Welcome to my bot!')\napp = Application.builder().token('YOUR_TOKEN').build()\napp.add_handler(CommandHandler('start', start))\napp.run_polling()\n--- END CODE ---\n\nReplace YOUR_TOKEN with your BotFather token.\n\nCreate requirements.txt and write:\npython-telegram-bot==20.7",
+ 5: "STEP 5: Copy This Code to GitHub\n\nCopy this app.py code and paste in GitHub:\n\n--- START CODE ---\nfrom telegram.ext import Application, CommandHandler\nasync def start(update, context):\n    await update.message.reply_text('Welcome to my bot!')\napp = Application.builder().token('YOUR_TOKEN').build()\napp.add_handler(CommandHandler('start', start))\napp.run_polling()\n--- END CODE ---\n\nReplace YOUR_TOKEN with your BotFather token.\n\nCreate requirements.txt and write:\npython-telegram-bot",
  6: "STEP 6: Connect GitHub to Render\n\n1. Go to render.com\n2. Tap New -> Web Service\n3. Connect GitHub -> Choose my-first-bot\n4. Start Command: python app.py\n5. Add Environment: BOT_TOKEN = your token from BotFather\n6. Tap Deploy\n\nWait 2-3 minutes for Render to finish.",
  7: "STEP 7: Test Your Bot\n\n1. Open Telegram\n2. Search your bot username\n3. Send /start\n4. If it replies 'Welcome to my bot!' - CONGRATULATIONS! You built your first bot 🎉\n\nIf it does NOT reply, check:\n- Did you put correct BOT_TOKEN in Render?\n- Did Render say 'Live'?\n\nSend screenshot to Admin if it fails.",
  8: "STEP 8: Add More Commands\n\nNow add /help and /price to your bot.\n\nExample:\n- /help = How to use bot\n- /price = Your price list\n\nGo back to GitHub, edit app.py, add new command, Render will auto-redeploy by itself.",
@@ -40,7 +39,6 @@ LESSONS = {
  10: "STEP 10: FINAL PROJECT - Build ONE Bot For A Real Customer\n\nYour Final Task:\n1. Find ONE real shop / church / school\n2. Build ONE bot for them\n3. Send screenshot of your bot working to Admin\n4. Admin will check and give you Certificate\n\nYou have finished! 🎉\n\nIf you want to build ANOTHER bot for another customer, pay ₦25,000 again for a new code. One code = One build.",
 }
 
-# --- SIMPLE VERSION - For students who don't understand ---
 SIMPLE_LESSONS = {
  1: "SIMPLE VERSION - Step 1:\n\nA bot = A small robot in Telegram.\n\nYou talk to it, it talks back.\n\nLike: You say 'Hi', bot says 'Hi, welcome!'.\n\nThat's all. Nothing hard.",
  2: "SIMPLE VERSION - Step 2:\n\nBotFather = The father of all bots.\n\nGo to Telegram, type @BotFather.\n\nTell him /newbot.\n\nHe will ask name, you give name.\n\nHe will give you a secret key. That key is your BOT_TOKEN.\n\nKeep it like your password.",
@@ -258,8 +256,11 @@ def create_bot():
     application.add_handler(CallbackQueryHandler(button_handler))
     return application
 
+# --- FIXED START - This is the fix for "set_wakeup_fd" error ---
 if __name__ == "__main__":
-    bot_app = create_bot()
-    threading.Thread(target=lambda: bot_app.run_polling(), daemon=True).start()
     port = int(os.getenv("PORT", 5000))
-    app.run(host="0.0.0.0", port=port)
+    # Flask in background, Bot in main thread
+    threading.Thread(target=lambda: app.run(host="0.0.0.0", port=port, use_reloader=False), daemon=True).start()
+    print("Flask started, starting Bot in main thread...")
+    bot_app = create_bot()
+    bot_app.run_polling()
