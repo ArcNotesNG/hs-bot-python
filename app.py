@@ -1,4 +1,4 @@
-# H&S BOT - FINAL FIXED - Python - Render - Continuous + Repeat + One-Time Code
+# H&S BOT - FINAL FIXED + TESTCODE - Python - Render
 import os, json, random, requests, threading, time
 from flask import Flask, request
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
@@ -159,6 +159,21 @@ async def code_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     try: await context.bot.send_message(ADMIN_ID, f"🔔 Code USED: {code} by @{username} ({uid})")
     except: pass
 
+# --- NEW: TESTCODE FOR ADMIN ONLY ---
+async def testcode_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if str(update.effective_user.id) != ADMIN_ID:
+        await update.message.reply_text("❌ Only Admin.")
+        return
+    code = make_code("HS-25K")
+    uid = str(update.effective_user.id)
+    username = update.effective_user.username or "admin"
+    DB["codes"][code] = {"code": code, "type": "PRACTICAL", "telegramId": uid, "username": username, "status": "APPROVED", "used": False, "paymentId": "TEST"}
+    if uid not in DB["users"]:
+        DB["users"][uid] = {"id": uid, "username": username, "ebook": "FREE", "practical": "FREE", "usedCodes": [], "lesson": 0, "repeat_count": 0}
+    DB["users"][uid]["practical"] = "APPROVED_WAITING_CODE"
+    save_db()
+    await update.message.reply_text(f"✅ Test Code Created:\n{code}\n\nNow send:\n/code {code}\n\nTo unlock lessons and test as student.")
+
 async def approve_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if str(update.effective_user.id) != ADMIN_ID:
         await update.message.reply_text("❌ Only Admin."); return
@@ -252,14 +267,13 @@ def create_bot():
     application.add_handler(CommandHandler("next", next_cmd))
     application.add_handler(CommandHandler("repeat", repeat_cmd))
     application.add_handler(CommandHandler("again", repeat_cmd))
+    application.add_handler(CommandHandler("testcode", testcode_cmd))
     application.add_handler(CommandHandler("approve", approve_cmd))
     application.add_handler(CallbackQueryHandler(button_handler))
     return application
 
-# --- FIXED START - This is the fix for "set_wakeup_fd" error ---
 if __name__ == "__main__":
     port = int(os.getenv("PORT", 5000))
-    # Flask in background, Bot in main thread
     threading.Thread(target=lambda: app.run(host="0.0.0.0", port=port, use_reloader=False), daemon=True).start()
     print("Flask started, starting Bot in main thread...")
     bot_app = create_bot()
