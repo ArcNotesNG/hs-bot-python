@@ -1,4 +1,4 @@
-# H&S BOT - FINAL + SECRET /admin + RECEIPT + ASK ADMIN + OPEN TESTCODE + PICTURES FIXED (jsDelivr) + AUTO-LOCK
+# H&S BOT - FINAL + EASY LESSONS (BotFather + ManyBot, NO Render, NO GitHub, NO Python) + LOCAL PICTURES + /admin + RECEIPT + ASK ADMIN
 import os, json, random, requests, threading, time
 from flask import Flask, request
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
@@ -26,7 +26,6 @@ def make_code(prefix):
     chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
     return prefix + "-" + "".join(random.choice(chars) for _ in range(4))
 
-# --- PICTURES FIXED - Using jsDelivr CDN ---
 PICTURES = {
     1: "https://cdn.jsdelivr.net/gh/AcrNotesNG/hs-bot-python@main/lesson1.jpg",
     2: "https://cdn.jsdelivr.net/gh/AcrNotesNG/hs-bot-python@main/lesson2.jpg",
@@ -40,40 +39,42 @@ PICTURES = {
     10: "https://cdn.jsdelivr.net/gh/AcrNotesNG/hs-bot-python@main/lesson10.jpg",
 }
 
+# --- NEW EASY LESSONS - BotFather + ManyBot ONLY ---
 LESSONS = {
- 1: "STEP 1: What is a Bot?\n\nA bot is a robot inside Telegram that replies automatically.\n\nExample: You send /start, bot replies Welcome.\n\nYour Task: Think of ONE problem your bot will solve. Example: Church, Shop, School.\n\nWrite it down in your notebook.",
- 2: "STEP 2: Create Your Bot with BotFather\n\n1. Open Telegram, search @BotFather\n2. Send /newbot\n3. Give Name: Example H&S Shop Bot\n4. Give Username: Example hs_shop_bot (must end with _bot)\n5. BotFather will give you BOT_TOKEN. Copy it and keep it secret!\n\nDo this NOW before you go to next step.",
- 3: "STEP 3: Create GitHub Account\n\n1. Go to github.com\n2. Create free account\n3. Tap New Repository\n4. Name: my-first-bot\n5. Tap Create\n\nThis is where your code will live.",
- 4: "STEP 4: Your First Python Code\n\nWe will give you a simple code. You don't need to know everything.\n\nYou will upload 2 files to GitHub:\n1. app.py - The bot code\n2. requirements.txt - The tools the bot needs\n\nIn the next lesson, I will give you the code to copy.",
- 5: "STEP 5: Copy This Code to GitHub\n\nCopy this app.py code and paste in GitHub:\n\n--- START CODE ---\nfrom telegram.ext import Application, CommandHandler\nasync def start(update, context):\n    await update.message.reply_text('Welcome to my bot!')\napp = Application.builder().token('YOUR_TOKEN').build()\napp.add_handler(CommandHandler('start', start))\napp.run_polling()\n--- END CODE ---\n\nReplace YOUR_TOKEN with your BotFather token.\n\nCreate requirements.txt and write:\npython-telegram-bot",
- 6: "STEP 6: Connect GitHub to Render\n\n1. Go to render.com\n2. Tap New -> Web Service\n3. Connect GitHub -> Choose my-first-bot\n4. Start Command: python app.py\n5. Add Environment: BOT_TOKEN = your token from BotFather\n6. Tap Deploy\n\nWait 2-3 minutes for Render to finish.",
- 7: "STEP 7: Test Your Bot\n\n1. Open Telegram\n2. Search your bot username\n3. Send /start\n4. If it replies 'Welcome to my bot!' - CONGRATULATIONS! You built your first bot 🎉\n\nIf it does NOT reply, check:\n- Did you put correct BOT_TOKEN in Render?\n- Did Render say 'Live'?\n\nSend screenshot to Admin if it fails.",
- 8: "STEP 8: Add More Commands\n\nNow add /help and /price to your bot.\n\nExample:\n- /help = How to use bot\n- /price = Your price list\n\nGo back to GitHub, edit app.py, add new command, Render will auto-redeploy by itself.",
- 9: "STEP 9: How to Sell Your Bot - ₦100,000 Market Price\n\nYou can sell to:\n1. Churches - Daily verse bot\n2. Shops - Order bot\n3. Schools - Result / Announcement bot\n4. Restaurants - Menu + Order bot\n\nTell them: 'I can build a bot that replies to your customers 24/7, even when you are sleeping.'",
- 10: "STEP 10: FINAL PROJECT - Build ONE Bot For A Real Customer\n\nYour Final Task:\n1. Find ONE real shop / church / school\n2. Build ONE bot for them\n3. Send screenshot of your bot working to Admin\n4. Admin will check and give you Certificate\n\nYou have finished! 🎉\n\nIf you want to build ANOTHER bot for another customer, pay ₦25,000 again for a new code. One code = One build.",
+ 1: "STEP 1: What is a Bot?\n\nA bot is a robot inside Telegram that replies automatically, even when you are sleeping.\n\nExample: Customer sends /price, bot replies your price list immediately.\n\nYour Task: Think of ONE shop / church / school that needs a bot. Example: Hair shop, Food shop, Church.\n\nWrite it in your notebook. That will be your first customer.",
+ 2: "STEP 2: Create Your Bot with BotFather\n\n1. Open Telegram, search @BotFather\n2. Send /newbot\n3. BotFather asks Name: Give Name e.g. H&S Shop Bot\n4. BotFather asks Username: Give Username e.g. hs_shop_bot (must end with _bot)\n5. BotFather will give you a TOKEN (long secret key). COPY it! Keep it like your password.\n\nDo this NOW. Screenshot your Token and keep it safe.",
+ 3: "STEP 3: Connect Your Bot to ManyBot (No Code!)\n\nManyBot will make your bot reply WITHOUT any Python, WITHOUT Render, WITHOUT GitHub.\n\n1. Search @Manybot in Telegram\n2. Send /start\n3. Tap 'Add New Bot' / 'Create New Bot'\n4. ManyBot will ask for Token - PASTE the Token you copied from BotFather\n5. Tap Done.\n\nCongratulations! Your bot is now ALIVE! ManyBot is now the brain of your bot.",
+ 4: "STEP 4: Make Your Bot Reply - Welcome Message\n\n1. Go to your bot (the one you created)\n2. Send /start - ManyBot will show you Admin Menu\n3. Tap 'Custom Commands' / 'Add Command'\n4. Create Command: /start\n5. Type your Welcome Message: e.g. 'Welcome to H&S Shop! We sell... Tap /price to see price, /order to order.'\n6. Save.\n\nNow anyone who sends /start will get your Welcome message automatically!",
+ 5: "STEP 5: Add /help and /price Commands\n\nYour bot needs more commands. Let's add 2 more in ManyBot:\n\n1. In ManyBot Admin Menu, tap 'Add Command'\n2. Command: /price\n   Message: 'Our Price List: Hair - ₦5,000, Food - ₦3,000, etc. Put YOUR real prices.'\n3. Save.\n4. Add another: Command: /help\n   Message: 'How to use: Send /price to see price, /order to order, /contact to talk to us.'\n5. Save.\n\nYou just added 2 commands WITHOUT writing any code!",
+ 6: "STEP 6: Add Pictures + Auto-Reply\n\nPictures sell! Let's add a picture to your bot.\n\n1. In ManyBot, go to your /price command, tap Edit\n2. Tap Attach Picture / Photo, choose a picture of your product\n3. Save.\n4. Also turn ON 'Auto-Reply': In ManyBot Menu, tap 'Auto-Reply' / 'Auto Response', add words like 'hello', 'hi', 'price' - Bot will reply automatically when customer types those words.\n\nNow your bot replies with picture + text!",
+ 7: "STEP 7: Test Your Bot\n\n1. Open Telegram\n2. Search your bot username (e.g. @hs_shop_bot)\n3. Send /start - Does it reply Welcome?\n4. Send /price - Does it show Price + Picture?\n5. Send /help - Does it show Help?\n\nIf YES to all 3 - CONGRATULATIONS! You built your first bot WITHOUT code! 🎉\n\nIf NO, check: Did you paste correct Token in ManyBot? Did you Save each command? Send screenshot to Admin if it fails.",
+ 8: "STEP 8: Broadcast - Send Message to ALL Customers At Once\n\nThis is why shops will PAY you!\n\n1. In ManyBot Admin Menu, tap 'Broadcast' / 'Send to Subscribers'\n2. Type: 'Good Morning! New stock just arrived! Send /price to see.'\n3. Tap Send.\n\nManyBot will send that message to EVERYONE who has used your bot. One tap, 100 customers see it!\n\nThis is how shops make sales even when sleeping.",
+ 9: "STEP 9: How to Sell Your Bot - ₦100,000 Market Price\n\nYou can sell to:\n1. Churches - Daily verse + Announcement bot\n2. Shops - Price + Order bot\n3. Schools - Result / Announcement bot\n4. Restaurants - Menu + Order bot\n\nTell them: 'I can build a bot that replies to your customers 24/7, even when you are sleeping. It will show your price, take orders, and broadcast to all customers.'\n\nCharge: ₦50,000 to ₦100,000 for setup + ₦10,000 monthly for management.",
+ 10: "STEP 10: FINAL PROJECT - Build ONE Real Bot For A Real Customer\n\nYour Final Task:\n1. Find ONE real shop / church / school\n2. Create ONE bot for them using BotFather + ManyBot (NO code)\n3. Add /start, /price, /help + 1 picture\n4. Send screenshot of your bot working to Admin\n5. Admin will check and give you Certificate\n\nYou have finished! 🎉\n\nIf you want to build ANOTHER bot for another customer, pay ₦25,000 again for a new code. One code = One build.",
 }
 
 SIMPLE_LESSONS = {
  1: "SIMPLE VERSION - Step 1:\n\nA bot = A small robot in Telegram.\n\nYou talk to it, it talks back.\n\nLike: You say 'Hi', bot says 'Hi, welcome!'.\n\nThat's all. Nothing hard.",
- 2: "SIMPLE VERSION - Step 2:\n\nBotFather = The father of all bots.\n\nGo to Telegram, type @BotFather.\n\nTell him /newbot.\n\nHe will ask name, you give name.\n\nHe will give you a secret key. That key is your BOT_TOKEN.\n\nKeep it like your password.",
- 3: "SIMPLE VERSION - Step 3:\n\nGitHub = A place to keep your code safe, like a locker.\n\nGo to github.com, create account.\n\nTap New, give name my-first-bot.\n\nThat's all. Your locker is ready.",
- 4: "SIMPLE VERSION - Step 4:\n\nPython code = Instructions you give to the bot.\n\nYou don't need to be a genius. You just copy our code and paste it.\n\nLike copying a note from board.",
- 5: "SIMPLE VERSION - Step 5:\n\nCopy = Press and hold the code, tap Copy.\n\nPaste = Go to GitHub, tap Paste.\n\nChange YOUR_TOKEN to your real token from BotFather.\n\nSave. Done.",
- 6: "SIMPLE VERSION - Step 6:\n\nRender = A house for your bot.\n\nBot needs a house to live 24 hours.\n\nGo to render.com, connect your GitHub locker, tap Deploy.\n\nRender will carry your code and put it in the house.",
+ 2: "SIMPLE VERSION - Step 2:\n\nBotFather = The father of all bots.\n\nGo to Telegram, type @BotFather.\n\nTell him /newbot.\n\nHe will ask name, you give name.\n\nHe will give you a secret key. That key is your TOKEN.\n\nKeep it like your password.",
+ 3: "SIMPLE VERSION - Step 3:\n\nManyBot = The brain that makes your bot talk, WITHOUT code.\n\nGo to @Manybot, send /start.\n\nTap Add New Bot.\n\nPaste your Token from BotFather.\n\nDone. Your bot is now alive!",
+ 4: "SIMPLE VERSION - Step 4:\n\nWelcome Message = What bot says first.\n\nIn ManyBot, tap Add Command.\n\nCommand: /start\nMessage: 'Welcome to my shop!'\n\nSave. Now bot will say Welcome to anyone.",
+ 5: "SIMPLE VERSION - Step 5:\n\nMore commands = More things bot can do.\n\n/price = Show price\n/help = Show help\n\nIn ManyBot, tap Add Command, type command, type message, Save.\n\nNo code. Just tapping!",
+ 6: "SIMPLE VERSION - Step 6:\n\nPicture = Photo of your product.\n\nIn ManyBot, edit your /price command, tap Attach Picture, choose photo.\n\nNow bot will send picture + price together.\n\nCustomers love pictures!",
  7: "SIMPLE VERSION - Step 7:\n\nTest = Check if it works.\n\nOpen Telegram, find your bot, send /start.\n\nIf bot replies 'Welcome', you passed!\n\nIf no reply, don't worry. Send screenshot to Admin, we will help you.",
- 8: "SIMPLE VERSION - Step 8:\n\nMore commands = More things bot can do.\n\n/start = Welcome\n/help = Help\n/price = Show price\n\nYou just add one more line in code for each new command.",
+ 8: "SIMPLE VERSION - Step 8:\n\nBroadcast = Send one message to everybody at once.\n\nIn ManyBot, tap Broadcast, type message, Send.\n\nAll customers will get it. Like WhatsApp Broadcast, but for Telegram bot.",
  9: "SIMPLE VERSION - Step 9:\n\nSelling = Find someone who needs a bot.\n\nChurch needs daily verse.\nShop needs order bot.\n\nTell them: 'Your bot will work even when you are sleeping.'\n\nThey will pay you ₦100,000.",
- 10: "SIMPLE VERSION - Step 10:\n\nFinal Project = Build ONE real bot.\n\nFind ONE shop, build bot for them.\n\nSend screenshot to Admin.\n\nYou are now a Bot Builder!",
+ 10: "SIMPLE VERSION - Step 10:\n\nFinal Project = Build ONE real bot.\n\nFind ONE shop, build bot for them using BotFather + ManyBot.\n\nSend screenshot to Admin.\n\nYou are now a Bot Builder!",
 }
 
 def get_keyboard(lesson_num):
     buttons = []
-    if lesson_num > 1:
-        buttons.append(InlineKeyboardButton("⬅️ Back", callback_data=f"lesson_{lesson_num-1}"))
-    if lesson_num < 10:
-        buttons.append(InlineKeyboardButton(f"Next ➡️ Lesson {lesson_num+1}", callback_data=f"lesson_{lesson_num+1}"))
+    if lesson_num == 10:
+        buttons.append(InlineKeyboardButton("✅ I Finished - Get Certificate", callback_data="finished"))
     else:
-        buttons.append(InlineKeyboardButton("✅ I Finished", callback_data="finished"))
+        if lesson_num > 1:
+            buttons.append(InlineKeyboardButton("⬅️ Back", callback_data=f"lesson_{lesson_num-1}"))
+        if lesson_num < 10:
+            buttons.append(InlineKeyboardButton(f"Next ➡️ Lesson {lesson_num+1}", callback_data=f"lesson_{lesson_num+1}"))
     second_row = [
         InlineKeyboardButton("🔁 I Don't Understand - Repeat", callback_data=f"repeat_{lesson_num}"),
         InlineKeyboardButton("📋 Menu", callback_data="menu")
@@ -138,15 +139,28 @@ async def send_lesson(query_or_update, lesson_num, is_query=False):
     text = LESSONS[lesson_num]
     keyboard = get_keyboard(lesson_num)
     full_text = f"{text}\n\n---\nStep {lesson_num} of 10"
-    photo_url = PICTURES.get(lesson_num)
-    if photo_url:
-        try:
-            if is_query:
-                await query_or_update.message.reply_photo(photo=photo_url, caption=f"📸 Lesson {lesson_num} - Main Part")
-            else:
-                await query_or_update.message.reply_photo(photo=photo_url, caption=f"📸 Lesson {lesson_num} - Main Part")
-        except Exception as e:
-            print(f"Photo failed for lesson {lesson_num}: {e}")
+    sent_photo = False
+    try:
+        local_file = f"lesson{lesson_num}.jpg"
+        if os.path.exists(local_file):
+            with open(local_file, "rb") as photo:
+                if is_query:
+                    await query_or_update.message.reply_photo(photo=photo, caption=f"📸 Lesson {lesson_num} - Main Part")
+                else:
+                    await query_or_update.message.reply_photo(photo=photo, caption=f"📸 Lesson {lesson_num} - Main Part")
+            sent_photo = True
+    except Exception as e:
+        print(f"Local photo failed for lesson {lesson_num}: {e}")
+    if not sent_photo:
+        photo_url = PICTURES.get(lesson_num)
+        if photo_url:
+            try:
+                if is_query:
+                    await query_or_update.message.reply_photo(photo=photo_url, caption=f"📸 Lesson {lesson_num} - Main Part")
+                else:
+                    await query_or_update.message.reply_photo(photo=photo_url, caption=f"📸 Lesson {lesson_num} - Main Part")
+            except Exception as e:
+                print(f"Photo failed for lesson {lesson_num}: {e}")
     if is_query:
         await query_or_update.edit_message_text(full_text, reply_markup=keyboard)
     else:
