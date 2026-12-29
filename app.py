@@ -1,4 +1,4 @@
-# H&S BOT - FINAL + SECRET /admin MENU + RECEIPT + ASK ADMIN + OPEN TESTCODE + PICTURES + AUTO-LOCK
+# H&S BOT - FINAL + SECRET /admin + RECEIPT + ASK ADMIN + OPEN TESTCODE + PICTURES FIXED (jsDelivr) + AUTO-LOCK
 import os, json, random, requests, threading, time
 from flask import Flask, request
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
@@ -26,17 +26,18 @@ def make_code(prefix):
     chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
     return prefix + "-" + "".join(random.choice(chars) for _ in range(4))
 
+# --- PICTURES FIXED - Using jsDelivr CDN ---
 PICTURES = {
-    1: "https://raw.githubusercontent.com/AcrNotesNG/hs-bot-python/main/lesson1.jpg",
-    2: "https://raw.githubusercontent.com/AcrNotesNG/hs-bot-python/main/lesson2.jpg",
-    3: "https://raw.githubusercontent.com/AcrNotesNG/hs-bot-python/main/lesson3.jpg",
-    4: "https://raw.githubusercontent.com/AcrNotesNG/hs-bot-python/main/lesson4.jpg",
-    5: "https://raw.githubusercontent.com/AcrNotesNG/hs-bot-python/main/lesson5.jpg",
-    6: "https://raw.githubusercontent.com/AcrNotesNG/hs-bot-python/main/lesson6.jpg",
-    7: "https://raw.githubusercontent.com/AcrNotesNG/hs-bot-python/main/lesson7.jpg",
-    8: "https://raw.githubusercontent.com/AcrNotesNG/hs-bot-python/main/lesson8.jpg",
-    9: "https://raw.githubusercontent.com/AcrNotesNG/hs-bot-python/main/lesson9.jpg",
-    10: "https://raw.githubusercontent.com/AcrNotesNG/hs-bot-python/main/lesson10.jpg",
+    1: "https://cdn.jsdelivr.net/gh/AcrNotesNG/hs-bot-python@main/lesson1.jpg",
+    2: "https://cdn.jsdelivr.net/gh/AcrNotesNG/hs-bot-python@main/lesson2.jpg",
+    3: "https://cdn.jsdelivr.net/gh/AcrNotesNG/hs-bot-python@main/lesson3.jpg",
+    4: "https://cdn.jsdelivr.net/gh/AcrNotesNG/hs-bot-python@main/lesson4.jpg",
+    5: "https://cdn.jsdelivr.net/gh/AcrNotesNG/hs-bot-python@main/lesson5.jpg",
+    6: "https://cdn.jsdelivr.net/gh/AcrNotesNG/hs-bot-python@main/lesson6.jpg",
+    7: "https://cdn.jsdelivr.net/gh/AcrNotesNG/hs-bot-python@main/lesson7.jpg",
+    8: "https://cdn.jsdelivr.net/gh/AcrNotesNG/hs-bot-python@main/lesson8.jpg",
+    9: "https://cdn.jsdelivr.net/gh/AcrNotesNG/hs-bot-python@main/lesson9.jpg",
+    10: "https://cdn.jsdelivr.net/gh/AcrNotesNG/hs-bot-python@main/lesson10.jpg",
 }
 
 LESSONS = {
@@ -122,7 +123,6 @@ async def receipt_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         save_db()
     await update.message.reply_text(make_receipt_text(u["last_receipt"]))
 
-# --- NEW: SECRET ADMIN MENU ---
 async def admin_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if str(update.effective_user.id) != ADMIN_ID:
         await update.message.reply_text("❌ Only Admin.")
@@ -283,8 +283,6 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await query.answer()
     uid = str(query.from_user.id)
     data = query.data
-
-    # --- ADMIN BUTTONS ---
     if data.startswith("admin_"):
         if uid != ADMIN_ID:
             await query.edit_message_text("❌ Only Admin.")
@@ -348,8 +346,6 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await query.edit_message_text(f"✅ Approved {pay_id}\nCode {code} sent + Receipt sent.", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("⬅️ Back to Admin Menu", callback_data="admin_menu")]]))
             return
         return
-
-    # --- STUDENT BUTTONS ---
     u = DB["users"].get(uid)
     if not u or u.get("practical") != "UNLOCKED":
         await query.edit_message_text("❌ You need Practical first. Send /code YOUR-CODE")
