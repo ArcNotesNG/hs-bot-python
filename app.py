@@ -1,4 +1,4 @@
-# H&S BOT - FINAL + RECEIPT + ASK ADMIN FORWARD + OPEN TESTCODE + PICTURES + AUTO-LOCK
+# H&S BOT - FINAL + SECRET /admin MENU + RECEIPT + ASK ADMIN + OPEN TESTCODE + PICTURES + AUTO-LOCK
 import os, json, random, requests, threading, time
 from flask import Flask, request
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
@@ -90,7 +90,6 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         DB["users"][uid] = {"id": uid, "username": username, "ebook": "FREE", "practical": "FREE", "usedCodes": [], "lesson": 0, "repeat_count": 0, "waiting_admin": False, "last_receipt": None}
         save_db()
     u = DB["users"][uid]
-    # clear waiting if they do /start
     u["waiting_admin"] = False
     save_db()
     if u.get("practical") == "UNLOCKED" and u.get("lesson", 0) > 0:
@@ -108,12 +107,10 @@ async def receipt_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     uid = str(update.effective_user.id)
     u = DB["users"].get(uid)
     if not u or not u.get("last_receipt"):
-        # try find payment
         pays = [p for p in DB["payments"] if str(p.get("telegramId")) == uid and p.get("status") == "APPROVED"]
         if not pays:
             await update.message.reply_text("❌ No receipt yet.\n\nYou have not paid / been approved yet.\n\nPay ₦25,000 on website, Admin will approve, then you will get receipt here.")
             return
-        # build from last payment
         p = pays[-1]
         code_found = ""
         for code, c in DB["codes"].items():
@@ -124,6 +121,18 @@ async def receipt_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         u["last_receipt"] = receipt
         save_db()
     await update.message.reply_text(make_receipt_text(u["last_receipt"]))
+
+# --- NEW: SECRET ADMIN MENU ---
+async def admin_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if str(update.effective_user.id) != ADMIN_ID:
+        await update.message.reply_text("❌ Only Admin.")
+        return
+    keyboard = InlineKeyboardMarkup([
+        [InlineKeyboardButton("🎟️ Generate Test Code", callback_data="admin_testcode")],
+        [InlineKeyboardButton("💰 Pending Payments", callback_data="admin_pending")],
+        [InlineKeyboardButton("📊 Total Users", callback_data="admin_stats")],
+    ])
+    await update.message.reply_text("👑 ADMIN MENU\n\nTap a button - No typing needed:", reply_markup=keyboard)
 
 async def send_lesson(query_or_update, lesson_num, is_query=False):
     text = LESSONS[lesson_num]
@@ -241,7 +250,6 @@ async def approve_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         DB["users"][p["telegramId"]] = {"id": p["telegramId"], "username": p["username"], "ebook": "FREE", "practical": "FREE", "usedCodes": [], "lesson": 0, "repeat_count": 0, "waiting_admin": False, "last_receipt": None}
     if p["type"] == "EBOOK": DB["users"][p["telegramId"]]["ebook"] = "APPROVED"
     if p["type"] == "PRACTICAL": DB["users"][p["telegramId"]]["practical"] = "APPROVED_WAITING_CODE"
-    # --- RECEIPT ---
     receipt = {"username": p["username"], "type": p["type"], "amount": p.get("amount", 25000), "paymentId": pay_id, "code": code, "date": time.strftime("%d %b %Y %I:%M %p")}
     DB["users"][p["telegramId"]]["last_receipt"] = receipt
     save_db()
@@ -250,40 +258,102 @@ async def approve_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except: pass
     await update.message.reply_text(f"✅ Approved {pay_id}\nCode {code} sent + Receipt sent to student.")
 
-# --- NEW: FORWARD STUDENT QUESTION TO ADMIN ---
 async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    # Ignore if it's a command - commands are handled separately
     if update.message.text.startswith("/"):
         return
     uid = str(update.effective_user.id)
     u = DB["users"].get(uid)
     if not u:
         return
-    # If student is waiting to ask Admin, forward it
     if u.get("waiting_admin"):
         username = update.effective_user.username or update.effective_user.first_name or "user"
         lesson = u.get("lesson", 0)
         question = update.message.text
         u["waiting_admin"] = False
         save_db()
-        # Send to Admin
         try:
             await context.bot.send_message(ADMIN_ID, f"🙋 NEW QUESTION FROM STUDENT\n\nFrom: @{username} (ID: {uid})\nLesson: {lesson} / 10\n\nQuestion:\n{question}\n\n---\nTo reply, go to @{username} in Telegram and reply them directly.")
         except: pass
         await update.message.reply_text("✅ Your question has been sent to Admin! ❤️\n\nAdmin will reply you soon.\n\nTap below to go back to your lesson.", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("⬅️ Back to Lesson", callback_data=f"lesson_{lesson if lesson else 1}")]]))
         return
-    # If not waiting, just friendly hint
     await update.message.reply_text("I got your message ❤️\n\nIf you want to ask Admin a question, tap 'Ask Admin for Help' in your lesson, then type your question.\n\nOr send /lesson 1 to continue.")
 
 async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
     uid = str(query.from_user.id)
+    data = query.data
+
+    # --- ADMIN BUTTONS ---
+    if data.startswith("admin_"):
+        if uid != ADMIN_ID:
+            await query.edit_message_text("❌ Only Admin.")
+            return
+        if data == "admin_testcode":
+            code = make_code("HS-25K")
+            DB["codes"][code] = {"code": code, "type": "PRACTICAL", "telegramId": "", "username": "", "status": "APPROVED", "used": False, "paymentId": "TEST"}
+            save_db()
+            await query.message.reply_text(f"✅ Test Code Created (OPEN):\n{code}\n\nStudent sends:\n/code {code}")
+            return
+        if data == "admin_pending":
+            pending = [p for p in DB["payments"] if p.get("status") == "PENDING_APPROVAL"]
+            if not pending:
+                await query.edit_message_text("✅ No pending payments.\n\nAll good!")
+                return
+            buttons = []
+            text = "💰 Pending Payments:\n\n"
+            for p in pending:
+                text += f"• {p['id']} - @{p.get('username')} - ₦{p.get('amount')} - {p.get('type')}\n"
+                buttons.append([InlineKeyboardButton(f"✅ Approve {p['id']} - @{p.get('username')}", callback_data=f"admin_approve_{p['id']}")])
+            buttons.append([InlineKeyboardButton("⬅️ Back to Admin Menu", callback_data="admin_menu")])
+            await query.edit_message_text(text, reply_markup=InlineKeyboardMarkup(buttons))
+            return
+        if data == "admin_menu":
+            keyboard = InlineKeyboardMarkup([
+                [InlineKeyboardButton("🎟️ Generate Test Code", callback_data="admin_testcode")],
+                [InlineKeyboardButton("💰 Pending Payments", callback_data="admin_pending")],
+                [InlineKeyboardButton("📊 Total Users", callback_data="admin_stats")],
+            ])
+            await query.edit_message_text("👑 ADMIN MENU\n\nTap a button - No typing needed:", reply_markup=keyboard)
+            return
+        if data == "admin_stats":
+            total = len(DB["users"])
+            unlocked = len([u for u in DB["users"].values() if u.get("practical") == "UNLOCKED"])
+            codes_used = len([c for c in DB["codes"].values() if c.get("used")])
+            await query.edit_message_text(f"📊 STATS\n\nTotal Users: {total}\nUnlocked Now: {unlocked}\nCodes Used: {codes_used}\nPayments: {len(DB['payments'])}", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("⬅️ Back", callback_data="admin_menu")]]))
+            return
+        if data.startswith("admin_approve_"):
+            pay_id = data.replace("admin_approve_", "")
+            p = next((x for x in DB["payments"] if x["id"] == pay_id), None)
+            if not p:
+                await query.edit_message_text("Payment not found.")
+                return
+            if p["status"] == "APPROVED":
+                await query.edit_message_text("Already approved.")
+                return
+            p["status"] = "APPROVED"
+            prefix = "HS-25K" if p["type"] == "PRACTICAL" else "HS-10K"
+            code = make_code(prefix)
+            DB["codes"][code] = {"code": code, "type": p["type"], "telegramId": p["telegramId"], "username": p["username"], "status": "APPROVED", "used": False, "paymentId": pay_id}
+            if p["telegramId"] not in DB["users"]:
+                DB["users"][p["telegramId"]] = {"id": p["telegramId"], "username": p["username"], "ebook": "FREE", "practical": "FREE", "usedCodes": [], "lesson": 0, "repeat_count": 0, "waiting_admin": False, "last_receipt": None}
+            if p["type"] == "EBOOK": DB["users"][p["telegramId"]]["ebook"] = "APPROVED"
+            if p["type"] == "PRACTICAL": DB["users"][p["telegramId"]]["practical"] = "APPROVED_WAITING_CODE"
+            receipt = {"username": p["username"], "type": p["type"], "amount": p.get("amount", 25000), "paymentId": pay_id, "code": code, "date": time.strftime("%d %b %Y %I:%M %p")}
+            DB["users"][p["telegramId"]]["last_receipt"] = receipt
+            save_db()
+            try:
+                await context.bot.send_message(p["telegramId"], f"🎉 Your {p['type']} payment APPROVED!\n\nYour ONE-TIME CODE:\n{code}\n\nSend:\n/code {code}\n\n---\n{make_receipt_text(receipt)}")
+            except: pass
+            await query.edit_message_text(f"✅ Approved {pay_id}\nCode {code} sent + Receipt sent.", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("⬅️ Back to Admin Menu", callback_data="admin_menu")]]))
+            return
+        return
+
+    # --- STUDENT BUTTONS ---
     u = DB["users"].get(uid)
     if not u or u.get("practical") != "UNLOCKED":
         await query.edit_message_text("❌ You need Practical first. Send /code YOUR-CODE")
         return
-    data = query.data
     if data == "menu":
         await query.edit_message_text(f"📋 Menu:\n/lesson 1 - Start\n/next - Continue\n/repeat - Repeat in simple English\n/receipt - Show receipt\n/status - Status\n\nYou are on Lesson {u.get('lesson',0)} of 10")
         return
@@ -296,7 +366,6 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await query.edit_message_text("🎉 Congratulations! You finished all 10 steps!\n\nSend screenshot of your bot to Admin for Certificate.\n\n🔒 Your Practical is now LOCKED again.\n\nWant to build another bot? Pay ₦25,000 again for a new code. One code = One build.\n\nSend /receipt to see your last receipt.")
         return
     if data == "ask_admin":
-        # FIXED: Now bot WAITS for next message and forwards it
         u["waiting_admin"] = True
         save_db()
         await query.edit_message_text("🙋 Ask Admin for Help\n\nNo problem! Admin will help you one-by-one.\n\n👉 NOW TYPE YOUR QUESTION in the chat below and send it.\n\nExample: 'How much can I charge to build bots?'\n\nI will forward it to Admin immediately.", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("⬅️ Back to Lesson", callback_data=f"lesson_{u.get('lesson',1)}")]]))
@@ -348,6 +417,7 @@ def create_bot():
     application.add_handler(CommandHandler("start", start))
     application.add_handler(CommandHandler("status", status_cmd))
     application.add_handler(CommandHandler("receipt", receipt_cmd))
+    application.add_handler(CommandHandler("admin", admin_cmd))
     application.add_handler(CommandHandler("code", code_cmd))
     application.add_handler(CommandHandler("lesson", lesson_cmd))
     application.add_handler(CommandHandler("next", next_cmd))
@@ -356,7 +426,6 @@ def create_bot():
     application.add_handler(CommandHandler("testcode", testcode_cmd))
     application.add_handler(CommandHandler("approve", approve_cmd))
     application.add_handler(CallbackQueryHandler(button_handler))
-    # NEW: Listen to normal text messages for Ask Admin forwarding
     application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text))
     return application
 
