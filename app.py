@@ -1,4 +1,4 @@
-# H&S BOT - FINAL FIXED + TESTCODE + PICTURES + AUTO-LOCK - Python - Render
+# H&S BOT - FINAL FIXED + TESTCODE OPEN + PICTURES + AUTO-LOCK - Python - Render
 import os, json, random, requests, threading, time
 from flask import Flask, request
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
@@ -103,7 +103,6 @@ async def send_lesson(query_or_update, lesson_num, is_query=False):
     text = LESSONS[lesson_num]
     keyboard = get_keyboard(lesson_num)
     full_text = f"{text}\n\n---\nStep {lesson_num} of 10"
-    # SEND PICTURE FIRST
     photo_url = PICTURES.get(lesson_num)
     if photo_url:
         try:
@@ -164,6 +163,9 @@ async def code_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     code = context.args[0].strip().upper()
     uid = str(update.effective_user.id)
     username = update.effective_user.username or "user"
+    # Ensure user exists
+    if uid not in DB["users"]:
+        DB["users"][uid] = {"id": uid, "username": username, "ebook": "FREE", "practical": "FREE", "usedCodes": [], "lesson": 0, "repeat_count": 0}
     c = DB["codes"].get(code)
     if not c:
         await update.message.reply_text("❌ Wrong code."); return
@@ -188,14 +190,10 @@ async def testcode_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("❌ Only Admin.")
         return
     code = make_code("HS-25K")
-    uid = str(update.effective_user.id)
-    username = update.effective_user.username or "admin"
-    DB["codes"][code] = {"code": code, "type": "PRACTICAL", "telegramId": uid, "username": username, "status": "APPROVED", "used": False, "paymentId": "TEST"}
-    if uid not in DB["users"]:
-        DB["users"][uid] = {"id": uid, "username": username, "ebook": "FREE", "practical": "FREE", "usedCodes": [], "lesson": 0, "repeat_count": 0}
-    DB["users"][uid]["practical"] = "APPROVED_WAITING_CODE"
+    # FIXED: OPEN CODE - telegramId empty so ANY student can use it
+    DB["codes"][code] = {"code": code, "type": "PRACTICAL", "telegramId": "", "username": "", "status": "APPROVED", "used": False, "paymentId": "TEST"}
     save_db()
-    await update.message.reply_text(f"✅ Test Code Created:\n{code}\n\nNow send:\n/code {code}\n\nTo unlock lessons and test as student.")
+    await update.message.reply_text(f"✅ Test Code Created (OPEN - Any student can use):\n{code}\n\nNow ANY student can send:\n/code {code}")
 
 async def approve_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if str(update.effective_user.id) != ADMIN_ID:
@@ -232,7 +230,6 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await query.edit_message_text(f"📋 Menu:\n/lesson 1 - Start\n/next - Continue\n/repeat - Repeat in simple English\n/status - Status\n\nYou are on Lesson {u.get('lesson',0)} of 10")
         return
     if data == "finished":
-        # AUTO-LOCK AFTER 1 BUILD - 1 payment = 1 build only
         u["lesson"] = 0
         u["practical"] = "FREE"
         u["repeat_count"] = 0
