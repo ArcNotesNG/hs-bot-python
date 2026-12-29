@@ -1,4 +1,4 @@
-# H&S BOT - FINAL FIXED + TESTCODE - Python - Render
+# H&S BOT - FINAL FIXED + TESTCODE + PICTURES + AUTO-LOCK - Python - Render
 import os, json, random, requests, threading, time
 from flask import Flask, request
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
@@ -25,6 +25,20 @@ def save_db():
 def make_code(prefix):
     chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
     return prefix + "-" + "".join(random.choice(chars) for _ in range(4))
+
+# --- PICTURES - 1 PER LESSON ---
+PICTURES = {
+    1: "https://raw.githubusercontent.com/AcrNotesNG/hs-bot-python/main/lesson1.jpg",
+    2: "https://raw.githubusercontent.com/AcrNotesNG/hs-bot-python/main/lesson2.jpg",
+    3: "https://raw.githubusercontent.com/AcrNotesNG/hs-bot-python/main/lesson3.jpg",
+    4: "https://raw.githubusercontent.com/AcrNotesNG/hs-bot-python/main/lesson4.jpg",
+    5: "https://raw.githubusercontent.com/AcrNotesNG/hs-bot-python/main/lesson5.jpg",
+    6: "https://raw.githubusercontent.com/AcrNotesNG/hs-bot-python/main/lesson6.jpg",
+    7: "https://raw.githubusercontent.com/AcrNotesNG/hs-bot-python/main/lesson7.jpg",
+    8: "https://raw.githubusercontent.com/AcrNotesNG/hs-bot-python/main/lesson8.jpg",
+    9: "https://raw.githubusercontent.com/AcrNotesNG/hs-bot-python/main/lesson9.jpg",
+    10: "https://raw.githubusercontent.com/AcrNotesNG/hs-bot-python/main/lesson10.jpg",
+}
 
 LESSONS = {
  1: "STEP 1: What is a Bot?\n\nA bot is a robot inside Telegram that replies automatically.\n\nExample: You send /start, bot replies Welcome.\n\nYour Task: Think of ONE problem your bot will solve. Example: Church, Shop, School.\n\nWrite it down in your notebook.",
@@ -89,6 +103,16 @@ async def send_lesson(query_or_update, lesson_num, is_query=False):
     text = LESSONS[lesson_num]
     keyboard = get_keyboard(lesson_num)
     full_text = f"{text}\n\n---\nStep {lesson_num} of 10"
+    # SEND PICTURE FIRST
+    photo_url = PICTURES.get(lesson_num)
+    if photo_url:
+        try:
+            if is_query:
+                await query_or_update.message.reply_photo(photo=photo_url, caption=f"📸 Lesson {lesson_num} - Main Part")
+            else:
+                await query_or_update.message.reply_photo(photo=photo_url, caption=f"📸 Lesson {lesson_num} - Main Part")
+        except Exception as e:
+            print(f"Photo failed for lesson {lesson_num}: {e}")
     if is_query:
         await query_or_update.edit_message_text(full_text, reply_markup=keyboard)
     else:
@@ -159,7 +183,6 @@ async def code_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     try: await context.bot.send_message(ADMIN_ID, f"🔔 Code USED: {code} by @{username} ({uid})")
     except: pass
 
-# --- NEW: TESTCODE FOR ADMIN ONLY ---
 async def testcode_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if str(update.effective_user.id) != ADMIN_ID:
         await update.message.reply_text("❌ Only Admin.")
@@ -209,9 +232,12 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await query.edit_message_text(f"📋 Menu:\n/lesson 1 - Start\n/next - Continue\n/repeat - Repeat in simple English\n/status - Status\n\nYou are on Lesson {u.get('lesson',0)} of 10")
         return
     if data == "finished":
-        u["lesson"] = 10
+        # AUTO-LOCK AFTER 1 BUILD - 1 payment = 1 build only
+        u["lesson"] = 0
+        u["practical"] = "FREE"
+        u["repeat_count"] = 0
         save_db()
-        await query.edit_message_text("🎉 Congratulations! You finished all 10 steps!\n\nSend screenshot of your bot to Admin for Certificate.\n\nWant to build another bot? Pay ₦25,000 again for new code.")
+        await query.edit_message_text("🎉 Congratulations! You finished all 10 steps!\n\nSend screenshot of your bot to Admin for Certificate.\n\n🔒 Your Practical is now LOCKED again.\n\nWant to build another bot? Pay ₦25,000 again for a new code. One code = One build.")
         return
     if data == "ask_admin":
         await query.edit_message_text("No problem! Admin will help you.\n\nSend your question to Admin and Admin will explain you one-by-one.", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("⬅️ Back to Lesson", callback_data=f"lesson_{u.get('lesson',1)}")]]))
