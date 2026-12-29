@@ -1,4 +1,4 @@
-# H&S BOT - FINAL + EASY LESSONS (BotFather + ManyBot, NO Render, NO GitHub, NO Python) + LOCAL PICTURES + /admin + RECEIPT + ASK ADMIN
+# H&S BOT - FINAL + EASY LESSONS (BotFather + ManyBot) + PICTURE + LESSON TOGETHER + /admin + RECEIPT + ASK ADMIN
 import os, json, random, requests, threading, time
 from flask import Flask, request
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
@@ -39,7 +39,6 @@ PICTURES = {
     10: "https://cdn.jsdelivr.net/gh/AcrNotesNG/hs-bot-python@main/lesson10.jpg",
 }
 
-# --- NEW EASY LESSONS - BotFather + ManyBot ONLY ---
 LESSONS = {
  1: "STEP 1: What is a Bot?\n\nA bot is a robot inside Telegram that replies automatically, even when you are sleeping.\n\nExample: Customer sends /price, bot replies your price list immediately.\n\nYour Task: Think of ONE shop / church / school that needs a bot. Example: Hair shop, Food shop, Church.\n\nWrite it in your notebook. That will be your first customer.",
  2: "STEP 2: Create Your Bot with BotFather\n\n1. Open Telegram, search @BotFather\n2. Send /newbot\n3. BotFather asks Name: Give Name e.g. H&S Shop Bot\n4. BotFather asks Username: Give Username e.g. hs_shop_bot (must end with _bot)\n5. BotFather will give you a TOKEN (long secret key). COPY it! Keep it like your password.\n\nDo this NOW. Screenshot your Token and keep it safe.",
@@ -135,32 +134,39 @@ async def admin_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     ])
     await update.message.reply_text("👑 ADMIN MENU\n\nTap a button - No typing needed:", reply_markup=keyboard)
 
+# --- FIXED: PICTURE + LESSON TOGETHER IN ONE MESSAGE ---
 async def send_lesson(query_or_update, lesson_num, is_query=False):
     text = LESSONS[lesson_num]
     keyboard = get_keyboard(lesson_num)
     full_text = f"{text}\n\n---\nStep {lesson_num} of 10"
-    sent_photo = False
+    local_file = f"lesson{lesson_num}.jpg"
+    # Telegram caption max is 1024 chars. If lesson is short, put ALL in caption = 1 message.
+    # If lesson is long, send PHOTO FIRST then TEXT right after - so picture is on top, with lesson.
     try:
-        local_file = f"lesson{lesson_num}.jpg"
         if os.path.exists(local_file):
             with open(local_file, "rb") as photo:
-                if is_query:
-                    await query_or_update.message.reply_photo(photo=photo, caption=f"📸 Lesson {lesson_num} - Main Part")
+                if len(full_text) <= 1000:
+                    if is_query:
+                        try: await query_or_update.message.delete()
+                        except: pass
+                        await query_or_update.message.reply_photo(photo=photo, caption=full_text, reply_markup=keyboard)
+                    else:
+                        await query_or_update.message.reply_photo(photo=photo, caption=full_text, reply_markup=keyboard)
+                    return
                 else:
-                    await query_or_update.message.reply_photo(photo=photo, caption=f"📸 Lesson {lesson_num} - Main Part")
-            sent_photo = True
+                    # Long lesson: Photo first (on top), then text below, but in correct order
+                    if is_query:
+                        try: await query_or_update.message.delete()
+                        except: pass
+                        await query_or_update.message.reply_photo(photo=photo, caption=f"📸 Lesson {lesson_num}")
+                        await query_or_update.message.reply_text(full_text, reply_markup=keyboard)
+                    else:
+                        await query_or_update.message.reply_photo(photo=photo, caption=f"📸 Lesson {lesson_num}")
+                        await query_or_update.message.reply_text(full_text, reply_markup=keyboard)
+                    return
     except Exception as e:
-        print(f"Local photo failed for lesson {lesson_num}: {e}")
-    if not sent_photo:
-        photo_url = PICTURES.get(lesson_num)
-        if photo_url:
-            try:
-                if is_query:
-                    await query_or_update.message.reply_photo(photo=photo_url, caption=f"📸 Lesson {lesson_num} - Main Part")
-                else:
-                    await query_or_update.message.reply_photo(photo=photo_url, caption=f"📸 Lesson {lesson_num} - Main Part")
-            except Exception as e:
-                print(f"Photo failed for lesson {lesson_num}: {e}")
+        print(f"Photo+text failed for lesson {lesson_num}: {e}")
+    # Fallback - no picture file
     if is_query:
         await query_or_update.edit_message_text(full_text, reply_markup=keyboard)
     else:
